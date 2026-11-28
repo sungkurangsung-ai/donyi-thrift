@@ -1,0 +1,21 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="img/logo.svg"><title>Donyi Thrift Fashion</title><link rel="stylesheet" href="css/style.css"></head><body>
+<header><a class="logo" href="#"><img src="img/logo.svg" alt=""><span>Donyi <b>Thrift</b> Fashion</span></a>
+<input id="search" type="search" placeholder="Search products…">
+<button class="ib" id="ordersBtn">📦 Orders</button><button class="ib" id="cartBtn">🛒 Cart <span id="cartN">0</span></button></header>
+<div class="banner">Pre-loved fashion · Free delivery over ₹999 · Code <b>WELCOME10</b> = 10% off</div>
+<section class="hero"><div class="hl" id="heroLogo"><img src="img/logo.svg" alt="Donyi Thrift Fashion logo"></div>
+<div class="ht"><small>PRE-LOVED · HAND-PICKED · ONE OF A KIND</small><h1>Timeless style, <span>reborn.</span></h1>
+<p>Premium thrift fashion inspired by the sun and the dawn-lit mountains of Arunachal.</p><a class="btn big" href="#shop">Shop the collection</a></div></section>
+<main id="shop"><div class="bar"><div id="chips"></div>
+<select id="sort"><option value="pop">Newest</option><option value="lo">Price: low to high</option><option value="hi">Price: high to low</option></select></div>
+<div id="grid"></div><p id="empty" hidden>No products found.</p></main>
+<footer>© Donyi Thrift Fashion · Secure online payments via Razorpay · Every piece is pre-loved, one of a kind.</footer>
+
+<aside id="cart"><div class="ch"><h2>Your Cart</h2><button class="ib" id="closeCart">✕</button></div><div id="items"></div>
+<div class="sum"><div class="cp"><input id="coupon" placeholder="Coupon code"><button class="btn sm" id="applyC">Apply</button></div>
+<div id="totals"></div><button class="btn" id="checkout">Checkout</button></div></aside>
+<div class="modal" id="modal"><div class="box"><div id="mBody"></div><button class="link" id="mClose">Close</button></div></div>
+<div id="toast"></div>
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script><script src="js/app.js"></script></body></html>

@@ -1,0 +1,50 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="img/logo.svg"><title>Admin – Donyi Thrift Fashion</title>
+<link rel="stylesheet" href="css/style.css"><style>td,th{padding:8px;border-bottom:1px solid #ddd;text-align:left;font-size:14px;vertical-align:top}table{width:100%;border-collapse:collapse;background:#fff}
+form{background:#fff;padding:16px;border-radius:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:14px 0}form input,form select{padding:9px;border:1px solid #d6cfbd;border-radius:8px;width:100%}
+h2{margin:22px 0 8px}.sm{width:auto;padding:6px 12px}.th{width:44px;height:44px;object-fit:cover;border-radius:6px}</style></head><body style="background:#f7f3ea;color:#1f2a24">
+<main><h1>Donyi Thrift Fashion · Admin</h1>
+<p><input id="key" type="password" placeholder="Admin key" style="padding:9px"> <button class="btn sm" id="go">Unlock</button> </p><div id="msg"></div>
+
+<h2 id="fT">Add a product</h2>
+<form id="f"><input type="hidden" id="pId"><input id="pName" placeholder="Product name" required><input id="pCat" list="cats" placeholder="Category (e.g. Tops)" required><datalist id="cats"></datalist>
+<input id="pPrice" type="number" min="1" placeholder="Price ₹" required><input id="pStock" type="number" min="0" value="1" placeholder="Stock"><select id="pCond"><option>Like new</option><option selected>Good</option><option>Fair</option></select>
+<input id="pDesc" placeholder="Size / short description"><input id="pFile" type="file" accept="image/*"><button class="btn sm" type="submit">Save product</button><button class="btn sm" type="button" id="clr" style="background:#888">Clear</button></form>
+
+<h2>Products</h2><div style="overflow:auto"><table id="pt"></table></div>
+<h2>Orders</h2><div style="overflow:auto"><table id="t"></table></div></main>
+<script>
+const $=s=>document.querySelector(s),esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const H=()=>({'Content-Type':'application/json','x-admin-key':$('#key').value}),S=['Awaiting payment','Paid','Cash on delivery','Shipped','Delivered','Cancelled'];let P=[];
+const say=(t,ok)=>{const m=$('#msg');m.textContent=t;m.style.cssText='padding:10px 14px;border-radius:8px;margin:8px 0;background:'+(ok?'#dff3e6;color:#1d5c37':'#fde2e2;color:#8a1f1f')};
+const DOWN='Cannot reach the server. Open http://localhost:3000/admin.html (do not double-click the file) and keep Terminal running node server.js.';
+const post=(u,b)=>fetch(u,{method:'POST',headers:H(),body:JSON.stringify(b)});
+function shrink(f){return new Promise(r=>{const i=new Image();i.onload=()=>{const k=Math.min(1,900/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);r(c.toDataURL('image/jpeg',.8))};i.src=URL.createObjectURL(f)})}
+async function loadAll(){
+  P=await (await fetch('/api/products')).json();
+  $('#cats').innerHTML=[...new Set(P.map(p=>p.cat))].map(c=>`<option value="${esc(c)}">`).join('');
+  $('#pt').innerHTML='<tr><th></th><th>Name</th><th>Price</th><th>Stock</th><th></th></tr>'+P.map(p=>`<tr><td>${p.img?`<img class="th" src="${esc(p.img)}">`:p.emoji}</td><td>${esc(p.name)}<br><small>${esc(p.cat)} · ${esc(p.cond)}</small></td><td>₹${p.price}</td><td>${p.stock}</td>
+   <td><button class="btn sm" data-e="${p.id}">Edit</button> <button class="btn sm" data-d="${p.id}" style="background:#b33">Delete</button></td></tr>`).join('');
+  const r=await fetch('/api/admin/orders',{headers:H()});
+  if(!r.ok){$('#t').innerHTML='<tr><td>Enter your admin key and press Unlock to see orders.</td></tr>';return false}
+  const l=await r.json();
+  $('#t').innerHTML='<tr><th>Order</th><th>Customer</th><th>Items</th><th>Total</th><th>Status</th></tr>'+l.map(o=>`<tr><td>${esc(o.id)}<br><small>${esc(o.date)}</small></td><td>${esc(o.customer.name)}<br>${esc(o.customer.phone)}<br><small>${esc(o.customer.address)}</small></td>
+   <td>${o.items.map(i=>esc(i.n)+' ×'+i.q).join('<br>')}</td><td>₹${o.total}<br><small>${esc(o.method)}</small></td>
+   <td><select data-id="${esc(o.id)}">${S.map(s=>`<option ${s===o.status?'selected':''}>${s}</option>`).join('')}</select></td></tr>`).join('');return true}
+function clear(){$('#f').reset();$('#pId').value='';$('#fT').textContent='Add a product'}
+$('#go').onclick=async()=>{try{const ok=await loadAll();say(ok?'Unlocked ✔':'Wrong admin key. Check ADMIN_KEY in your .env file, restart the server, and try again.',ok)}catch(e){say(DOWN)}};$('#clr').onclick=clear;
+$('#f').onsubmit=async e=>{e.preventDefault();
+  if(!$('#key').value)return say('Type your admin key at the top first, then click Unlock.');
+  try{const f=$('#pFile').files[0];
+    const r=await post('/api/admin/products',{id:$('#pId').value,name:$('#pName').value,cat:$('#pCat').value,price:$('#pPrice').value,stock:$('#pStock').value,cond:$('#pCond').value,desc:$('#pDesc').value,image:f?await shrink(f):''});
+    const j=await r.json().catch(()=>({}));
+    if(r.status===401)return say('Wrong admin key, or ADMIN_KEY is still "change-me" in .env. Fix .env, restart the server, then try again.');
+    if(r.status===404)return say('The server is running an OLD version. Press Ctrl+C in Terminal, then run: node server.js');
+    if(!r.ok)return say(j.error||'Server error '+r.status);
+    say('Saved ✔ "'+j.name+'" is now in the shop.',true);clear();loadAll()
+  }catch(err){say(DOWN)}};
+document.addEventListener('click',async e=>{const d=e.target.dataset;
+  if(d.e){const p=P.find(p=>p.id==d.e);$('#pId').value=p.id;$('#pName').value=p.name;$('#pCat').value=p.cat;$('#pPrice').value=p.price;$('#pStock').value=p.stock;$('#pCond').value=p.cond;$('#pDesc').value=p.desc;$('#fT').textContent='Editing: '+p.name;scrollTo(0,0)}
+  if(d.d&&confirm('Delete this product?')){await post('/api/admin/products/delete',{id:d.d});loadAll()}});
+$('#t').onchange=async e=>{await post('/api/admin/status',{id:e.target.dataset.id,status:e.target.value});loadAll()};
+loadAll().catch(()=>say(DOWN));
+</script></body></html>
